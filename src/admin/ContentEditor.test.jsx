@@ -19,6 +19,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { ContentEditor } from './ContentEditor';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { validateStructuredField } from '../lib/contentModel';
 
 const siteContent = {
   navigation: { brand: 'PEPEGRAPHY', links: [{ label: { en: 'About', hu: 'Rólam' }, href: '#about' }] },
@@ -30,19 +31,19 @@ const siteContent = {
     body: ['First paragraph'],
     imageUrl: '/petra.jpg',
     imageAlt: 'Petra',
-    stats: [{ value: '8', label: 'Specialities' }],
+    stats: [{ value: '8', label: { en: 'Specialities', hu: 'Specialitások' } }],
   },
   portfolio: { eyebrow: 'Work', title: 'Portfolio', description: 'Selected photographs.' },
-  specialities: { eyebrow: 'What I offer', title: 'Specialities', items: [{ icon: '✦', title: 'Portraiture', description: 'Natural portraits' }] },
+  specialities: { eyebrow: 'What I offer', title: 'Specialities', items: [{ icon: '✦', title: { en: 'Portraiture', hu: 'Portré' }, description: { en: 'Natural portraits', hu: 'Természetes portrék' } }] },
   booking: {
     eyebrow: 'Booking',
     title: 'Ready?',
-    features: [{ title: 'No time limits', description: 'Your session lasts as needed.' }],
+    features: [{ title: { en: 'No time limits', hu: 'Nincs időkorlát' }, description: { en: 'Your session lasts as needed.', hu: 'A fotózás addig tart, ameddig kell.' } }],
     ctaLabel: 'Contact',
     ctaHref: '#contact',
     backgroundImageUrl: '/hero.jpg',
   },
-  contact: { eyebrow: 'Contact', title: "Let's create", titleLineBreakAfterWords: 2, description: 'Start a conversation.', email: 'hello@example.com', phone: '+44 1234' },
+  contact: { eyebrow: 'Contact', title: "Let's create", titleLineBreakAfterWords: 2, description: { en: 'Start a conversation.', hu: 'Kezdjünk beszélgetést.' }, email: 'hello@example.com', phone: '+44 1234' },
   footer: { brand: 'PEPEGRAPHY', tagline: 'Natural photography', links: [{ label: 'About', href: '#about' }], copyright: '© 2026 Pepegraphy' },
 };
 
@@ -66,10 +67,10 @@ describe('ContentEditor', () => {
     vi.clearAllMocks();
   });
 
-  async function renderEditor() {
+  async function renderEditor(editingLanguage = 'en') {
     await act(async () => {
       root = createRoot(container);
-      root.render(<LanguageProvider><ContentEditor editingLanguage="en" onLanguageChange={() => {}} /></LanguageProvider>);
+      root.render(<LanguageProvider><ContentEditor editingLanguage={editingLanguage} onLanguageChange={() => {}} /></LanguageProvider>);
     });
   }
 
@@ -82,9 +83,9 @@ describe('ContentEditor', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  const buttonByText = (text) => [...container.querySelectorAll('button')].find((button) => button.textContent === text);
+  const buttonByText = (text) => [...container.querySelectorAll('button')].find((button) => button.textContent.trim() === text);
 
-  it('renders a labeled editable field for every site content section', async () => {
+  it('renders a labeled editable field or fieldset for every site content section', async () => {
     await renderEditor();
 
     [
@@ -96,31 +97,24 @@ describe('ContentEditor', () => {
       'Booking title',
       'Contact title',
       'Footer brand',
-      'Navigation links',
       'About body',
-      'About stats',
-      'Specialities items',
-      'Booking features',
-      'Footer links',
     ].forEach((label) => {
-      const selector = label
-        .toLowerCase()
-        .replaceAll(' ', '-');
-      const labelEl = container.querySelector(`label[for="${selector}"]`)
-        ?? container.querySelector(`label[for="${selector}-en"]`)
-        ?? container.querySelector(`label[for="${selector}-hu"]`);
-      expect(labelEl).not.toBeNull();
+      const selector = label.toLowerCase().replaceAll(' ', '-');
+      expect(container.querySelector(`label[for="${selector}"]`)).not.toBeNull();
+      expect(container.querySelector(`#${selector}`)).not.toBeNull();
     });
-  });
 
-  it('renders language-specific inputs for bilingual fields', async () => {
-    await renderEditor();
-
-    const enLinks = container.querySelector('#navigation-links-en');
-    const huLinks = container.querySelector('#navigation-links-hu');
-
-    expect(enLinks).not.toBeNull();
-    expect(huLinks).toBeNull();
+    [
+      'navigation-links',
+      'about-stats',
+      'specialities-items',
+      'booking-features',
+      'footer-links',
+    ].forEach((id) => {
+      const fieldset = container.querySelector(`fieldset#${id}`);
+      expect(fieldset).not.toBeNull();
+      expect(fieldset.querySelector('legend')).not.toBeNull();
+    });
   });
 
   it('updates an edited field in controlled state before saving its complete section', async () => {
@@ -147,40 +141,25 @@ describe('ContentEditor', () => {
     });
   });
 
-  it('preserves complete nested section content when saving a JSON field edit', async () => {
-    await renderEditor();
-    const stats = container.querySelector('#about-stats-en');
+  it('adds, edits, reorders, and saves navigation links while preserving other language labels', async () => {
+    await renderEditor('en');
 
-    expect(stats).not.toBeNull();
-
-    await act(async () => {
-      setInputValue(stats, 'value=10, label=Years');
-    });
+    const navFieldset = container.querySelector('fieldset#navigation-links');
+    const addButton = [...navFieldset.querySelectorAll('button')].find((button) => button.textContent.includes('Add link'));
+    expect(addButton).not.toBeNull();
 
     await act(async () => {
-      buttonByText('Save about').click();
-      await Promise.resolve();
+      addButton.click();
     });
 
-    expect(saveSection).toHaveBeenCalledWith('about', {
-      eyebrow: 'About',
-      title: 'Real moments',
-      titleLineBreakAfterWords: 2,
-      body: ['First paragraph'],
-      imageUrl: '/petra.jpg',
-      imageAlt: 'Petra',
-      stats: [{ value: { en: '10', hu: '8' }, label: { en: 'Years', hu: 'Specialities' } }],
-    });
-  });
-
-  it('saves navigation links from simple label/href text', async () => {
-    await renderEditor();
-    const enLinks = container.querySelector('#navigation-links-en');
-
-    expect(enLinks).not.toBeNull();
+    const newLabel = container.querySelector('#navigation-links-1-label');
+    const newHref = container.querySelector('#navigation-links-1-href');
+    expect(newLabel).not.toBeNull();
+    expect(newHref).not.toBeNull();
 
     await act(async () => {
-      setInputValue(enLinks, 'label=About, href=#about\nlabel=Portfolio, href=#portfolio');
+      setInputValue(newLabel, 'Portfolio');
+      setInputValue(newHref, '#portfolio');
     });
 
     await act(async () => {
@@ -188,13 +167,101 @@ describe('ContentEditor', () => {
       await Promise.resolve();
     });
 
-    expect(saveSection).toHaveBeenCalledWith('navigation', {
+    const savedPayload = saveSection.mock.calls[0][1];
+    expect(savedPayload).toEqual({
       brand: 'PEPEGRAPHY',
       links: [
         { label: { en: 'About', hu: 'Rólam' }, href: '#about' },
         { label: { en: 'Portfolio', hu: '' }, href: '#portfolio' },
       ],
     });
+    expect(() => validateStructuredField('navigation', 'links', savedPayload.links)).not.toThrow();
+  });
+
+  it('saves structured stats with string value and bilingual label matching contentModel validation', async () => {
+    await renderEditor('en');
+    const statValue = container.querySelector('#about-stats-0-value');
+    const statLabel = container.querySelector('#about-stats-0-label');
+
+    expect(statValue).not.toBeNull();
+    expect(statLabel).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(statValue, '10+');
+      setInputValue(statLabel, 'Years');
+    });
+
+    await act(async () => {
+      buttonByText('Save about').click();
+      await Promise.resolve();
+    });
+
+    const savedPayload = saveSection.mock.calls[0][1];
+    expect(savedPayload.stats).toEqual([
+      { value: '10+', label: { en: 'Years', hu: 'Specialitások' } },
+    ]);
+    expect(() => validateStructuredField('about', 'stats', savedPayload.stats)).not.toThrow();
+  });
+
+  it('preserves commas and newlines in speciality descriptions without truncation', async () => {
+    await renderEditor('en');
+    const desc = container.querySelector('#specialities-items-0-description');
+    expect(desc).not.toBeNull();
+
+    const multilineText = 'Natural beauty, confidence, and personality.\nCaptured authentically.';
+    await act(async () => {
+      setInputValue(desc, multilineText);
+    });
+
+    expect(desc.value).toBe(multilineText);
+
+    await act(async () => {
+      buttonByText('Save specialities').click();
+      await Promise.resolve();
+    });
+
+    const savedPayload = saveSection.mock.calls[0][1];
+    expect(savedPayload.items[0]).toEqual({
+      icon: '✦',
+      title: { en: 'Portraiture', hu: 'Portré' },
+      description: { en: multilineText, hu: 'Természetes portrék' },
+    });
+    expect(() => validateStructuredField('specialities', 'items', savedPayload.items)).not.toThrow();
+  });
+
+  it('normalizes legacy array markdown body and allows clearing Hungarian markdown without snapping back to English', async () => {
+    await renderEditor('en');
+    const aboutBody = container.querySelector('#about-body');
+    expect(aboutBody).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(aboutBody, 'Line one\n\nLine two');
+    });
+
+    await act(async () => {
+      buttonByText('Save about').click();
+      await Promise.resolve();
+    });
+
+    const savedAbout = saveSection.mock.calls[0][1];
+    expect(savedAbout.body).toEqual({
+      en: 'Line one\n\nLine two',
+      hu: 'First paragraph',
+    });
+    expect(() => validateStructuredField('about', 'body', savedAbout.body)).not.toThrow();
+
+    await act(async () => {
+      root.unmount();
+    });
+    await renderEditor('hu');
+    const contactDesc = container.querySelector('#contact-description');
+    expect(contactDesc.value).toBe('Kezdjünk beszélgetést.');
+
+    await act(async () => {
+      setInputValue(contactDesc, '');
+    });
+
+    expect(contactDesc.value).toBe('');
   });
 
   it('warns when fallback content is active and disables a section while it saves', async () => {

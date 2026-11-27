@@ -957,3 +957,133 @@
   }
 }
 
+.admin-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.admin-panel fieldset.admin-list-editor {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-input);
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem;
+}
+
+.admin-panel fieldset.admin-list-editor > legend {
+  color: var(--admin-text);
+  font-size: 0.875rem;
+  font-weight: 650;
+  padding-inline: 0.4rem;
+}
+
+.admin-list-editor-description {
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.admin-list-items {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.admin-list-item {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface);
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.admin-list-item-header {
+  align-items: center;
+  border-block-end: 1px dashed var(--admin-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding-block-end: 0.6rem;
+}
+
+.admin-list-item-title {
+  color: var(--admin-accent-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-list-item-actions {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.admin-list-remove-button {
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0 0.7rem;
+  font-size: 0.75rem;
+}
+
+.admin-list-item-fields {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-list-subfield {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+
+.admin-list-subfield-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-list-subfield label {
+  align-items: center;
+  color: var(--admin-muted);
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 0.45rem;
+}
+
+.admin-list-subfield textarea {
+  min-height: 5.5rem;
+}
+
+.admin-list-lang-badge {
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius-sm);
+  color: var(--admin-accent);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+}
+
+.admin-list-editor-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.admin-list-add-button {
+  gap: 0.45rem;
+}
+
+@media (max-width: 44rem) {
+  .admin-list-item-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+

@@ -1,11 +1,10 @@
 // eslint-disable-next-line no-unused-vars -- required by Vitest's classic JSX transform.
-import React, { useMemo, useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useContent } from '../context/ContentContext';
 import { validateStructuredField } from '../lib/contentModel';
 import { useToast } from './Toast';
 import { MarkdownEditor } from './MarkdownEditor';
-
-const LANGUAGE_LABELS = { en: 'EN', hu: 'HU' };
+import { StructuredListEditor } from './StructuredListEditor';
 
 const TRANSLATABLE_FIELDS = {
   navigation: new Set(['brand']),
@@ -20,13 +19,49 @@ const TRANSLATABLE_FIELDS = {
 
 const isTranslatable = (sectionKey, fieldKey) => TRANSLATABLE_FIELDS[sectionKey]?.has(fieldKey) ?? false;
 
+const LIST_FIELD_CONFIGS = {
+  'navigation-links': {
+    itemLabel: 'Link',
+    addLabel: 'Add link',
+    subFields: [
+      { key: 'label', label: 'Label', bilingual: true, placeholder: 'e.g. Portfolio' },
+      { key: 'href', label: 'Link URL or anchor', bilingual: false, identifier: true, defaultValue: '#', placeholder: 'e.g. #portfolio or https://...' },
+    ],
+  },
+  stats: {
+    itemLabel: 'Stat',
+    addLabel: 'Add stat',
+    subFields: [
+      { key: 'value', label: 'Value', bilingual: false, placeholder: 'e.g. 8 or 100%' },
+      { key: 'label', label: 'Label', bilingual: true, placeholder: 'e.g. Specialities' },
+    ],
+  },
+  specialities: {
+    itemLabel: 'Speciality',
+    addLabel: 'Add speciality',
+    subFields: [
+      { key: 'icon', label: 'Icon', bilingual: false, placeholder: 'e.g. ✦' },
+      { key: 'title', label: 'Title', bilingual: true, placeholder: 'e.g. Portraiture' },
+      { key: 'description', label: 'Description', bilingual: true, multiline: true, wide: true, rows: 3, placeholder: 'Describe this speciality...' },
+    ],
+  },
+  features: {
+    itemLabel: 'Feature',
+    addLabel: 'Add feature',
+    subFields: [
+      { key: 'title', label: 'Title', bilingual: true, wide: true, placeholder: 'e.g. No time limits' },
+      { key: 'description', label: 'Description', bilingual: true, multiline: true, wide: true, rows: 3, placeholder: 'Describe this booking feature...' },
+    ],
+  },
+};
+
 const SECTION_SCHEMA = [
   {
     key: 'navigation',
     title: 'Navigation',
     fields: [
       { key: 'brand', label: 'Brand' },
-      { key: 'links', label: 'Links', type: 'navigation-links', description: 'One link per line. Format: label=..., href=...' },
+      { key: 'links', label: 'Links', type: 'navigation-links', description: 'Add, reorder, or remove navigation links. Labels are saved per language; URLs are shared.' },
     ],
   },
   {
@@ -37,7 +72,7 @@ const SECTION_SCHEMA = [
       { key: 'title', label: 'Title' },
       { key: 'subtitle', label: 'Subtitle' },
       { key: 'ctaLabel', label: 'Call to action label' },
-      { key: 'ctaHref', label: 'Call to action link' },
+      { key: 'ctaHref', label: 'Call to action link', identifier: true },
     ],
   },
   {
@@ -48,9 +83,9 @@ const SECTION_SCHEMA = [
       { key: 'title', label: 'Title' },
       { key: 'titleLineBreakAfterWords', label: 'Title line break after words', type: 'number' },
       { key: 'body', label: 'Body', type: 'markdown', description: 'Supports Markdown formatting.' },
-      { key: 'imageUrl', label: 'Image URL' },
+      { key: 'imageUrl', label: 'Image URL', identifier: true },
       { key: 'imageAlt', label: 'Image alternative text' },
-      { key: 'stats', label: 'Stats', type: 'stats', description: 'One stat per line. Format: value=..., label=...' },
+      { key: 'stats', label: 'Stats', type: 'stats', description: 'Highlight key studio metrics. Values are shared; labels are saved per language.' },
     ],
   },
   {
@@ -68,7 +103,7 @@ const SECTION_SCHEMA = [
     fields: [
       { key: 'eyebrow', label: 'Eyebrow' },
       { key: 'title', label: 'Title' },
-      { key: 'items', label: 'Items', type: 'specialities', description: 'One item per line. Format: icon=..., title=..., description=...' },
+      { key: 'items', label: 'Items', type: 'specialities', description: 'Manage photography speciality cards. Icons are shared; titles and descriptions are saved per language.' },
     ],
   },
   {
@@ -77,10 +112,10 @@ const SECTION_SCHEMA = [
     fields: [
       { key: 'eyebrow', label: 'Eyebrow' },
       { key: 'title', label: 'Title' },
-      { key: 'features', label: 'Features', type: 'features', description: 'One feature per line. Format: title=..., description=...' },
+      { key: 'features', label: 'Features', type: 'features', description: 'Manage booking highlights shown above the call to action.' },
       { key: 'ctaLabel', label: 'Call to action label' },
-      { key: 'ctaHref', label: 'Call to action link' },
-      { key: 'backgroundImageUrl', label: 'Background image URL' },
+      { key: 'ctaHref', label: 'Call to action link', identifier: true },
+      { key: 'backgroundImageUrl', label: 'Background image URL', identifier: true },
     ],
   },
   {
@@ -91,7 +126,7 @@ const SECTION_SCHEMA = [
       { key: 'title', label: 'Title' },
       { key: 'titleLineBreakAfterWords', label: 'Title line break after words', type: 'number' },
       { key: 'description', label: 'Description', type: 'markdown' },
-      { key: 'email', label: 'Email', type: 'email' },
+      { key: 'email', label: 'Email', type: 'email', identifier: true },
       { key: 'phone', label: 'Phone', type: 'tel' },
     ],
   },
@@ -101,7 +136,7 @@ const SECTION_SCHEMA = [
     fields: [
       { key: 'brand', label: 'Brand' },
       { key: 'tagline', label: 'Tagline' },
-      { key: 'links', label: 'Links', type: 'navigation-links', description: 'One link per line. Format: label=..., href=...' },
+      { key: 'links', label: 'Links', type: 'navigation-links', description: 'Add, reorder, or remove footer links. Labels are saved per language; URLs are shared.' },
       { key: 'copyright', label: 'Copyright' },
     ],
   },
@@ -118,8 +153,8 @@ function fieldValue(value) {
 
 function readLocalized(value, language) {
   if (value === undefined || value === null) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'object') {
+  if (typeof value === 'string' || typeof value === 'number') return value;
+  if (typeof value === 'object' && !Array.isArray(value)) {
     const localized = value[language];
     if (typeof localized === 'string') return localized;
     const fallback = value.en;
@@ -128,9 +163,38 @@ function readLocalized(value, language) {
   return '';
 }
 
+function readMarkdownValue(rawValue, language) {
+  if (typeof rawValue === 'string') return rawValue;
+  if (Array.isArray(rawValue)) {
+    return rawValue
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          if (typeof item[language] === 'string') return item[language];
+          if (typeof item.en === 'string') return item.en;
+        }
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n\n');
+  }
+  if (rawValue && typeof rawValue === 'object') {
+    if (typeof rawValue[language] === 'string') return rawValue[language];
+    if (typeof rawValue.en === 'string') return rawValue.en;
+  }
+  return '';
+}
+
 function ensureLocalized(existing, language, nextValue) {
   if (typeof existing === 'string') {
     return { en: existing, [language]: nextValue };
+  }
+  if (Array.isArray(existing)) {
+    return {
+      en: readMarkdownValue(existing, 'en'),
+      hu: readMarkdownValue(existing, 'hu'),
+      [language]: nextValue,
+    };
   }
   if (existing && typeof existing === 'object') {
     return { ...existing, [language]: nextValue };
@@ -138,165 +202,7 @@ function ensureLocalized(existing, language, nextValue) {
   return { [language]: nextValue };
 }
 
-function parseNavigationText(value) {
-  const items = [];
-  const lines = String(value ?? '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-
-  for (const line of lines) {
-    const labelMatch = line.match(/label=(.+?)(?:,|\s+href=|$)/i);
-    const hrefMatch = line.match(/href=(.+)/i);
-    if (!labelMatch && !hrefMatch) continue;
-
-    const label = labelMatch ? labelMatch[1].trim() : '';
-    let href = hrefMatch ? hrefMatch[1].trim() : '#';
-    if (!href.startsWith('#')) href = `#${href}`;
-
-    if (label || href) {
-      items.push({ label, href });
-    }
-  }
-
-  return items;
-}
-
-function serializeNavigationBilingual(enText, huText) {
-  const enItems = parseNavigationText(enText);
-  const huItems = parseNavigationText(huText);
-  const maxLength = Math.max(enItems.length, huItems.length, 1);
-
-  const result = [];
-  for (let index = 0; index < maxLength; index++) {
-    const enItem = enItems[index] || {};
-    const huItem = huItems[index] || {};
-    const href = enItem.href || huItem.href || '#';
-    const label = { en: enItem.label || '', hu: huItem.label || '' };
-
-    result.push({ label, href });
-  }
-
-  return result;
-}
-
-function readNavigationText(value, language) {
-  if (Array.isArray(value)) {
-    return value.map((item) => {
-      const label = typeof item?.label === 'string' ? item.label : item?.label?.[language] || '';
-      const href = typeof item?.href === 'string' ? item.href : '#';
-      return `label=${label}, href=${href}`;
-    }).join('\n');
-  }
-
-  return String(value ?? '');
-}
-
-function parseBodyText(value) {
-  const paragraphs = String(value ?? '')
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph.length > 0);
-
-  return paragraphs;
-}
-
-function serializeBodyBilingual(enText, huText) {
-  const enParagraphs = parseBodyText(enText);
-  const huParagraphs = parseBodyText(huText);
-  const maxLength = Math.max(enParagraphs.length, huParagraphs.length, 1);
-
-  const result = [];
-  for (let index = 0; index < maxLength; index++) {
-    const enParagraph = enParagraphs[index] || '';
-    const huParagraph = huParagraphs[index] || '';
-    result.push({ en: enParagraph, hu: huParagraph });
-  }
-
-  return result;
-}
-
-function readBodyText(value, language) {
-  if (Array.isArray(value)) {
-    return value.map((item) => {
-      const text = typeof item === 'string' ? item : item?.[language] || '';
-      return text;
-    }).join('\n\n');
-  }
-
-  return String(value ?? '');
-}
-
-function parseLineFields(text, fieldNames) {
-  const items = [];
-  const lines = String(text ?? '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-
-  for (const line of lines) {
-    const item = {};
-    const regex = /(\w+)=((?:\\.|[^,])+)/g;
-    let match;
-    while ((match = regex.exec(line)) !== null) {
-      const key = match[1].trim().toLowerCase();
-      if (fieldNames.includes(key)) {
-        let value = match[2].trim();
-        value = value.replace(/\\,/g, ',').replace(/\\:/g, ':');
-        item[key] = value;
-      }
-    }
-    if (Object.keys(item).length > 0) {
-      items.push(item);
-    }
-  }
-
-  return items;
-}
-
-function serializeFieldsBilingual(enText, huText, fieldNames) {
-  const enItems = parseLineFields(enText, fieldNames);
-  const huItems = parseLineFields(huText, fieldNames);
-  const maxLength = Math.max(enItems.length, huItems.length, 1);
-
-  const result = [];
-  for (let index = 0; index < maxLength; index++) {
-    const enItem = enItems[index] || {};
-    const huItem = huItems[index] || {};
-    const entry = {};
-
-    for (const key of fieldNames) {
-      const enValue = enItem[key] || '';
-      const huValue = huItem[key] || '';
-      if (enValue || huValue) {
-        entry[key] = { en: enValue, hu: huValue };
-      }
-    }
-
-    result.push(entry);
-  }
-
-  return result;
-}
-
-function readFieldsText(value, language, fieldNames) {
-  if (Array.isArray(value)) {
-    return value.map((item) => {
-      if (typeof item === 'string') return item;
-      const parts = [];
-      for (const key of fieldNames) {
-        const raw = item?.[key];
-        const text = typeof raw === 'string' ? raw : raw?.[language] || '';
-        if (text) parts.push(`${key}=${text}`);
-      }
-      return parts.join(', ');
-    }).join('\n');
-  }
-
-  return String(value ?? '');
-}
-
-export function ContentEditor({ editingLanguage = 'en', onLanguageChange }) {
+export function ContentEditor({ editingLanguage = 'en' }) {
   const { content, error, saveSection } = useContent();
   const siteContent = content?.siteContent ?? {};
   const [edits, setEdits] = useState({});
@@ -304,8 +210,6 @@ export function ContentEditor({ editingLanguage = 'en', onLanguageChange }) {
   const [savingKeys, setSavingKeys] = useState({});
   const [feedback, setFeedback] = useState(null);
   const toast = useToast();
-
-  const supportedLanguages = useMemo(() => ['en', 'hu'], []);
 
   const sectionContent = (section) => {
     const jsonValues = jsonEdits[section.key] ?? {};
@@ -367,127 +271,32 @@ export function ContentEditor({ editingLanguage = 'en', onLanguageChange }) {
     const editedValue = edits[section.key]?.[field.key];
     const translatable = isTranslatable(section.key, field.key);
 
-    if (field.type === 'navigation-links' || field.type === 'footer-links') {
-      const currentValue = readNavigationText(editedValue ?? storedValue, editingLanguage);
-      const otherValue = readNavigationText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en');
-      const updateCurrent = (text) => {
-        const nextOther = readNavigationText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en');
-        if (editingLanguage === 'en') {
-          updateField(section.key, field, serializeNavigationBilingual(text, nextOther));
-        } else {
-          updateField(section.key, field, serializeNavigationBilingual(nextOther, text));
-        }
-      };
+    if (LIST_FIELD_CONFIGS[field.type]) {
+      const config = LIST_FIELD_CONFIGS[field.type];
       return (
-        <div className="admin-bilingual-field">
-          <div>
-            <textarea
-              id={fieldId(section.key, field.key, editingLanguage)}
-              value={currentValue}
-              onChange={(event) => updateCurrent(event.target.value)}
-              rows="6"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    if (field.type === 'markdown') {
-      const rawValue = editedValue ?? storedValue;
-      let currentValue = '';
-      if (typeof rawValue === 'string') {
-        currentValue = rawValue;
-      } else if (Array.isArray(rawValue)) {
-        currentValue = rawValue.map((item) => {
-          if (typeof item === 'string') return item;
-          if (item && typeof item === 'object') return item[editingLanguage] || item.en || '';
-          return '';
-        }).filter(Boolean).join('\n\n');
-      } else if (rawValue && typeof rawValue === 'object') {
-        currentValue = rawValue[editingLanguage] || rawValue.en || '';
-      }
-      const updateCurrent = (text) => updateField(section.key, field, ensureLocalized(editedValue ?? storedValue, editingLanguage, text));
-      return (
-        <MarkdownEditor
-          id={fieldId(section.key, field.key, editingLanguage)}
-          value={currentValue}
-          onChange={updateCurrent}
+        <StructuredListEditor
+          idPrefix={id}
+          legend={`${section.title} ${field.label}`}
+          description={field.description}
+          items={editedValue ?? storedValue}
+          subFields={config.subFields}
+          itemLabel={config.itemLabel}
+          addLabel={config.addLabel}
+          editingLanguage={editingLanguage}
+          onChange={(nextItems) => updateField(section.key, field, nextItems)}
         />
       );
     }
 
-    if (field.type === 'stats') {
-      const currentValue = readFieldsText(editedValue ?? storedValue, editingLanguage, ['value', 'label']);
-      const otherValue = readFieldsText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en', ['value', 'label']);
-      const updateCurrent = (text) => {
-        const nextOther = readFieldsText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en', ['value', 'label']);
-        if (editingLanguage === 'en') {
-          updateField(section.key, field, serializeFieldsBilingual(text, nextOther, ['value', 'label']));
-        } else {
-          updateField(section.key, field, serializeFieldsBilingual(nextOther, text, ['value', 'label']));
-        }
-      };
+    if (field.type === 'markdown') {
+      const currentValue = readMarkdownValue(editedValue ?? storedValue, editingLanguage);
+      const updateCurrent = (text) => updateField(section.key, field, ensureLocalized(editedValue ?? storedValue, editingLanguage, text));
       return (
-        <div className="admin-bilingual-field">
-          <div>
-            <textarea
-              id={fieldId(section.key, field.key, editingLanguage)}
-              value={currentValue}
-              onChange={(event) => updateCurrent(event.target.value)}
-              rows="6"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    if (field.type === 'specialities') {
-      const currentValue = readFieldsText(editedValue ?? storedValue, editingLanguage, ['icon', 'title', 'description']);
-      const otherValue = readFieldsText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en', ['icon', 'title', 'description']);
-      const updateCurrent = (text) => {
-        const nextOther = readFieldsText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en', ['icon', 'title', 'description']);
-        if (editingLanguage === 'en') {
-          updateField(section.key, field, serializeFieldsBilingual(text, nextOther, ['icon', 'title', 'description']));
-        } else {
-          updateField(section.key, field, serializeFieldsBilingual(nextOther, text, ['icon', 'title', 'description']));
-        }
-      };
-      return (
-        <div className="admin-bilingual-field">
-          <div>
-            <textarea
-              id={fieldId(section.key, field.key, editingLanguage)}
-              value={currentValue}
-              onChange={(event) => updateCurrent(event.target.value)}
-              rows="10"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    if (field.type === 'features') {
-      const currentValue = readFieldsText(editedValue ?? storedValue, editingLanguage, ['title', 'description']);
-      const otherValue = readFieldsText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en', ['title', 'description']);
-      const updateCurrent = (text) => {
-        const nextOther = readFieldsText(editedValue ?? storedValue, editingLanguage === 'en' ? 'hu' : 'en', ['title', 'description']);
-        if (editingLanguage === 'en') {
-          updateField(section.key, field, serializeFieldsBilingual(text, nextOther, ['title', 'description']));
-        } else {
-          updateField(section.key, field, serializeFieldsBilingual(nextOther, text, ['title', 'description']));
-        }
-      };
-      return (
-        <div className="admin-bilingual-field">
-          <div>
-            <textarea
-              id={fieldId(section.key, field.key, editingLanguage)}
-              value={currentValue}
-              onChange={(event) => updateCurrent(event.target.value)}
-              rows="10"
-            />
-          </div>
-        </div>
+        <MarkdownEditor
+          id={id}
+          value={currentValue}
+          onChange={updateCurrent}
+        />
       );
     }
 
@@ -495,7 +304,7 @@ export function ContentEditor({ editingLanguage = 'en', onLanguageChange }) {
       const jsonValue = jsonEdits[section.key]?.[field.key] ?? JSON.stringify(editedValue ?? storedValue ?? '', null, 2);
       return (
         <>
-          <textarea id={id} value={jsonValue} onChange={updateJsonField(section.key, field.key)} aria-describedby={`${id}-help`} rows="8" />
+          <textarea id={id} name={id} value={jsonValue} onChange={updateJsonField(section.key, field.key)} aria-describedby={`${id}-help`} rows="8" />
           <small id={`${id}-help`}>{field.description}</small>
         </>
       );
@@ -507,25 +316,43 @@ export function ContentEditor({ editingLanguage = 'en', onLanguageChange }) {
       return (
         <textarea
           id={id}
+          name={id}
           value={localizedValue}
-          onChange={(event) => updateField(section.key, field, ensureLocalized(editedValue ?? storedValue, editingLanguage, event.target.value))}
+          onChange={(event) => updateField(
+            section.key,
+            field,
+            translatable ? ensureLocalized(editedValue ?? storedValue, editingLanguage, event.target.value) : event.target.value,
+          )}
           rows="4"
         />
       );
     }
 
-  const numberCoerce = (event) => {
-    const value = event.target.value;
-    return field.type === 'number' && value !== '' ? Number(value) : value;
-  };
-  return (
-    <input
-      id={id}
-      type={field.type ?? 'text'}
-      value={localizedValue}
-      onChange={(event) => updateField(section.key, field, ensureLocalized(editedValue ?? storedValue, editingLanguage, numberCoerce(event)))}
-    />
-  );
+    const numberCoerce = (event) => {
+      const value = event.target.value;
+      return field.type === 'number' && value !== '' ? Number(value) : value;
+    };
+    const identifierProps = field.identifier
+      ? { autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false }
+      : {};
+
+    return (
+      <input
+        id={id}
+        name={id}
+        type={field.type ?? 'text'}
+        value={localizedValue}
+        onChange={(event) => {
+          const nextValue = numberCoerce(event);
+          updateField(
+            section.key,
+            field,
+            translatable ? ensureLocalized(editedValue ?? storedValue, editingLanguage, nextValue) : nextValue,
+          );
+        }}
+        {...identifierProps}
+      />
+    );
   };
 
   const [activeSectionKey, setActiveSectionKey] = useState(SECTION_SCHEMA[0]?.key);
@@ -594,10 +421,12 @@ export function ContentEditor({ editingLanguage = 'en', onLanguageChange }) {
             <fieldset disabled={isSaving}>
               {section.fields.map((field) => {
                 const id = fieldId(section.key, field.key);
-                const translatable = isTranslatable(section.key, field.key);
+                const isStructuredList = Boolean(LIST_FIELD_CONFIGS[field.type]);
                 return (
                   <div key={field.key} className="admin-field">
-                    <label htmlFor={id}>{section.title} {field.label}</label>
+                    {!isStructuredList && (
+                      <label htmlFor={id}>{section.title} {field.label}</label>
+                    )}
                     {renderFieldEditor(section, field)}
                   </div>
                 );
