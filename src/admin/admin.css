@@ -1086,4 +1086,27 @@
   }
 }
 
+.admin-content-image-field {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-input);
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.admin-content-image-preview-wrap {
+  max-width: 14rem;
+}
+
+.admin-content-image-preview {
+  aspect-ratio: 4 / 5;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
 

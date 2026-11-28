@@ -4,6 +4,7 @@ import { useContent } from '../context/ContentContext';
 import { validateStructuredField } from '../lib/contentModel';
 import { useToast } from './Toast';
 import { MarkdownEditor } from './MarkdownEditor';
+import { MediaUploader } from './MediaUploader';
 import { StructuredListEditor } from './StructuredListEditor';
 
 const TRANSLATABLE_FIELDS = {
@@ -83,7 +84,7 @@ const SECTION_SCHEMA = [
       { key: 'title', label: 'Title' },
       { key: 'titleLineBreakAfterWords', label: 'Title line break after words', type: 'number' },
       { key: 'body', label: 'Body', type: 'markdown', description: 'Supports Markdown formatting.' },
-      { key: 'imageUrl', label: 'Image URL', identifier: true },
+      { key: 'imageUrl', label: 'Image URL', type: 'image', folder: 'about', identifier: true },
       { key: 'imageAlt', label: 'Image alternative text' },
       { key: 'stats', label: 'Stats', type: 'stats', description: 'Highlight key studio metrics. Values are shared; labels are saved per language.' },
     ],
@@ -311,6 +312,47 @@ export function ContentEditor({ editingLanguage = 'en' }) {
     }
 
     const localizedValue = fieldValue(readLocalized(editedValue ?? storedValue, editingLanguage));
+
+    if (field.type === 'image') {
+      const imageUrl = String(localizedValue ?? '');
+      const isSaving = Boolean(savingKeys[section.key]);
+      return (
+        <div className="admin-content-image-field">
+          {imageUrl && (
+            <div className="admin-content-image-preview-wrap">
+              <img
+                src={imageUrl}
+                alt={`${section.title} current preview`}
+                className="admin-content-image-preview"
+              />
+            </div>
+          )}
+          <input
+            id={id}
+            name={id}
+            type="text"
+            value={imageUrl}
+            onChange={(event) => updateField(section.key, field, event.target.value)}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+          <MediaUploader
+            id={`${id}-upload`}
+            label="Upload new image"
+            folder={field.folder ?? section.key}
+            submitLabel="Upload image"
+            disabled={isSaving}
+            onUploaded={async ({ url }) => {
+              updateField(section.key, field, url);
+              await saveSection(section.key, { ...sectionContent(section), [field.key]: url });
+              setFeedback({ type: 'success', message: `${section.title} image uploaded and saved.` });
+              toast('Changes published');
+            }}
+          />
+        </div>
+      );
+    }
 
     if (field.type === 'textarea') {
       return (

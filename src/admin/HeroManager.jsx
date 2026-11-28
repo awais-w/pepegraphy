@@ -84,7 +84,8 @@ export function HeroManager() {
   const moveHeroSlide = async (photo, direction) => {
     const currentIndex = heroPhotos.findIndex((item) => item.id === photo.id);
     if (currentIndex < 0) return;
-    const targetIndex = currentIndex + direction;
+    const offset = direction === 'up' ? -1 : 1;
+    const targetIndex = currentIndex + offset;
     if (targetIndex < 0 || targetIndex >= heroPhotos.length) return;
 
     setIsSaving(true);
@@ -159,7 +160,7 @@ export function HeroManager() {
                         <div className="admin-hero-reorder">
                           <button
                             type="button"
-                            onClick={() => moveHeroSlide(photo, -1)}
+                            onClick={() => moveHeroSlide(photo, 'up')}
                             disabled={isSaving || heroIndex === 0}
                             className="admin-icon-button"
                             aria-label="Move up"
@@ -168,7 +169,7 @@ export function HeroManager() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => moveHeroSlide(photo, 1)}
+                            onClick={() => moveHeroSlide(photo, 'down')}
                             disabled={isSaving || heroIndex === heroPhotos.length - 1}
                             className="admin-icon-button"
                             aria-label="Move down"

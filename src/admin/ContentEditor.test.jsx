@@ -51,10 +51,12 @@ describe('ContentEditor', () => {
   let container;
   let root;
   let saveSection;
+  let uploadImage;
 
   beforeEach(() => {
     saveSection = vi.fn().mockResolvedValue(undefined);
-    currentContext.value = { content: { siteContent }, error: null, saveSection };
+    uploadImage = vi.fn().mockResolvedValue({ path: 'about/petra-new.jpg', url: 'https://cdn.example/about/petra-new.jpg' });
+    currentContext.value = { content: { siteContent }, error: null, saveSection, uploadImage };
     container = document.createElement('div');
     document.body.append(container);
   });
@@ -262,6 +264,31 @@ describe('ContentEditor', () => {
     });
 
     expect(contactDesc.value).toBe('');
+  });
+
+  it('uploads an image for the About section and saves the new imageUrl', async () => {
+    await renderEditor('en');
+    const fileInput = container.querySelector('#about-image-url-upload');
+    expect(fileInput).not.toBeNull();
+    expect(container.querySelector('.admin-content-image-preview')?.getAttribute('src')).toBe('/petra.jpg');
+
+    const file = new File(['portrait-bytes'], 'petra-new.jpg', { type: 'image/jpeg' });
+    await act(async () => {
+      Object.defineProperty(fileInput, 'files', { configurable: true, value: [file] });
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    await act(async () => {
+      buttonByText('Upload image').click();
+      await Promise.resolve();
+    });
+
+    expect(uploadImage).toHaveBeenCalledWith(file, 'about');
+    expect(saveSection).toHaveBeenCalledWith('about', expect.objectContaining({
+      imageUrl: 'https://cdn.example/about/petra-new.jpg',
+    }));
+    expect(container.querySelector('#about-image-url').value).toBe('https://cdn.example/about/petra-new.jpg');
+    expect(container.textContent).toContain('About image uploaded and saved.');
   });
 
   it('warns when fallback content is active and disables a section while it saves', async () => {

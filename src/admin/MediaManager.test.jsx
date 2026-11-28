@@ -196,15 +196,19 @@ describe('media managers', () => {
     currentContext.value.content.heroSlides = [
       { id: 'hero-1', photoId: 'photo-1', src: '/a.jpg', alt: 'A', caption: '', sortOrder: 0, isVisible: true },
       { id: 'hero-2', photoId: 'photo-2', src: '/b.jpg', alt: 'B', caption: '', sortOrder: 1, isVisible: true },
+      { id: 'hero-3', photoId: 'photo-3', src: '/c.jpg', alt: 'C', caption: '', sortOrder: 2, isVisible: true },
     ];
     currentContext.value.content.photos = [
       { id: 'photo-1', src: '/a.jpg', alt: 'A', altEn: 'A', altHu: 'A', storagePath: null, sortOrder: 0, isVisible: true },
       { id: 'photo-2', src: '/b.jpg', alt: 'B', altEn: 'B', altHu: 'B', storagePath: null, sortOrder: 1, isVisible: true },
+      { id: 'photo-3', src: '/c.jpg', alt: 'C', altEn: 'C', altHu: 'C', storagePath: null, sortOrder: 2, isVisible: true },
     ];
     await render(HeroManager);
 
+    const moveUpButtons = [...container.querySelectorAll('button')].filter((button) => button.textContent === '↑');
     const moveDownButtons = [...container.querySelectorAll('button')].filter((button) => button.textContent === '↓');
-    expect(moveDownButtons.length).toBeGreaterThan(0);
+    expect(moveUpButtons.length).toBe(3);
+    expect(moveDownButtons.length).toBe(3);
 
     await act(async () => {
       moveDownButtons[0].click();
@@ -214,6 +218,17 @@ describe('media managers', () => {
     expect(mutations.updateHeroSlide).toHaveBeenCalledTimes(2);
     expect(mutations.updateHeroSlide).toHaveBeenCalledWith('hero-1', { sortOrder: 1 });
     expect(mutations.updateHeroSlide).toHaveBeenCalledWith('hero-2', { sortOrder: 0 });
+
+    mutations.updateHeroSlide.mockClear();
+
+    await act(async () => {
+      moveUpButtons[1].click();
+      await Promise.resolve();
+    });
+
+    expect(mutations.updateHeroSlide).toHaveBeenCalledTimes(2);
+    expect(mutations.updateHeroSlide).toHaveBeenCalledWith('hero-2', { sortOrder: 0 });
+    expect(mutations.updateHeroSlide).toHaveBeenCalledWith('hero-1', { sortOrder: 1 });
   });
 
   it('warns that deleting a category permanently deletes child photos and uploaded files', async () => {
