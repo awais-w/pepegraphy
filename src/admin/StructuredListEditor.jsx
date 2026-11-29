@@ -141,7 +141,7 @@ export function StructuredListEditor({
                       <label htmlFor={inputId}>
                         {subField.label}
                         {subField.bilingual && (
-                          <span className="admin-list-lang-badge">{editingLanguage.toUpperCase()}</span>
+                          <span className="admin-lang-badge">{editingLanguage.toUpperCase()}</span>
                         )}
                       </label>
                       {subField.multiline ? (
@@ -153,6 +153,22 @@ export function StructuredListEditor({
                           rows={subField.rows ?? 3}
                           onChange={(event) => handleFieldChange(index, subField, event.target.value)}
                         />
+                      ) : subField.type === 'select' ? (
+                        <select
+                          id={inputId}
+                          name={inputId}
+                          value={value}
+                          onChange={(event) => handleFieldChange(index, subField, event.target.value)}
+                        >
+                          {value && !(subField.options ?? []).some((opt) => opt.value === value) && (
+                            <option value={value}>{value} (Current)</option>
+                          )}
+                          {(subField.options ?? []).map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
                       ) : (
                         <input
                           id={inputId}

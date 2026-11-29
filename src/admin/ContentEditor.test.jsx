@@ -207,11 +207,16 @@ describe('ContentEditor', () => {
 
   it('preserves commas and newlines in speciality descriptions without truncation', async () => {
     await renderEditor('en');
+    const iconSelect = container.querySelector('#specialities-items-0-icon');
     const desc = container.querySelector('#specialities-items-0-description');
+    expect(iconSelect?.tagName).toBe('SELECT');
+    expect(iconSelect?.value).toBe('✦');
     expect(desc).not.toBeNull();
 
     const multilineText = 'Natural beauty, confidence, and personality.\nCaptured authentically.';
     await act(async () => {
+      iconSelect.value = '◈';
+      iconSelect.dispatchEvent(new Event('change', { bubbles: true }));
       setInputValue(desc, multilineText);
     });
 
@@ -224,7 +229,7 @@ describe('ContentEditor', () => {
 
     const savedPayload = saveSection.mock.calls[0][1];
     expect(savedPayload.items[0]).toEqual({
-      icon: '✦',
+      icon: '◈',
       title: { en: 'Portraiture', hu: 'Portré' },
       description: { en: multilineText, hu: 'Természetes portrék' },
     });
@@ -289,6 +294,14 @@ describe('ContentEditor', () => {
     }));
     expect(container.querySelector('#about-image-url').value).toBe('https://cdn.example/about/petra-new.jpg');
     expect(container.textContent).toContain('About image uploaded and saved.');
+  });
+
+  it('shows the active language badge on translatable fields and omits it on shared fields', async () => {
+    await renderEditor('hu');
+    expect(container.querySelector('label[for="hero-title"] .admin-lang-badge')?.textContent).toBe('HU');
+    expect(container.querySelector('label[for="about-body"] .admin-lang-badge')?.textContent).toBe('HU');
+    expect(container.querySelector('label[for="contact-email"] .admin-lang-badge')).toBeNull();
+    expect(container.querySelector('label[for="about-image-url"] .admin-lang-badge')).toBeNull();
   });
 
   it('warns when fallback content is active and disables a section while it saves', async () => {

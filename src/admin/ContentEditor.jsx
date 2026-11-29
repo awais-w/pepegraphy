@@ -20,6 +20,30 @@ const TRANSLATABLE_FIELDS = {
 
 const isTranslatable = (sectionKey, fieldKey) => TRANSLATABLE_FIELDS[sectionKey]?.has(fieldKey) ?? false;
 
+const SPECIALITY_ICON_OPTIONS = [
+  { value: '✦', label: '✦  Four-pointed star' },
+  { value: '✧', label: '✧  Outline star' },
+  { value: '◆', label: '◆  Solid diamond' },
+  { value: '◇', label: '◇  Hollow diamond' },
+  { value: '◈', label: '◈  Diamond with dot' },
+  { value: '❖', label: '❖  Four diamonds' },
+  { value: '❋', label: '❋  Eight-petal flower' },
+  { value: '✿', label: '✿  Solid flower' },
+  { value: '❀', label: '❀  Outline flower' },
+  { value: '⬡', label: '⬡  Hexagon' },
+  { value: '⬢', label: '⬢  Solid hexagon' },
+  { value: '○', label: '○  Circle' },
+  { value: '◉', label: '◉  Circle with dot' },
+  { value: '◎', label: '◎  Concentric circles' },
+  { value: '△', label: '△  Triangle' },
+  { value: '★', label: '★  Solid five-point star' },
+  { value: '☆', label: '☆  Outline five-point star' },
+  { value: '♡', label: '♡  Heart' },
+  { value: '∞', label: '∞  Infinity' },
+  { value: '♂', label: '♂  Male symbol' },
+  { value: '♀', label: '♀  Female symbol' },
+];
+
 const LIST_FIELD_CONFIGS = {
   'navigation-links': {
     itemLabel: 'Link',
@@ -41,7 +65,7 @@ const LIST_FIELD_CONFIGS = {
     itemLabel: 'Speciality',
     addLabel: 'Add speciality',
     subFields: [
-      { key: 'icon', label: 'Icon', bilingual: false, placeholder: 'e.g. ✦' },
+      { key: 'icon', label: 'Icon', type: 'select', options: SPECIALITY_ICON_OPTIONS, defaultValue: '✦', bilingual: false },
       { key: 'title', label: 'Title', bilingual: true, placeholder: 'e.g. Portraiture' },
       { key: 'description', label: 'Description', bilingual: true, multiline: true, wide: true, rows: 3, placeholder: 'Describe this speciality...' },
     ],
@@ -464,10 +488,16 @@ export function ContentEditor({ editingLanguage = 'en' }) {
               {section.fields.map((field) => {
                 const id = fieldId(section.key, field.key);
                 const isStructuredList = Boolean(LIST_FIELD_CONFIGS[field.type]);
+                const translatable = isTranslatable(section.key, field.key);
                 return (
                   <div key={field.key} className="admin-field">
                     {!isStructuredList && (
-                      <label htmlFor={id}>{section.title} {field.label}</label>
+                      <label htmlFor={id}>
+                        {section.title} {field.label}
+                        {translatable && (
+                          <span className="admin-lang-badge">{editingLanguage.toUpperCase()}</span>
+                        )}
+                      </label>
                     )}
                     {renderFieldEditor(section, field)}
                   </div>

@@ -77,13 +77,19 @@ function CategoryEditor({ category, index, total, editingLanguage, toast, onSave
     <li className="admin-category-item">
       {isEnglish && (
         <>
-          <label htmlFor={`category-${category.id}-name-en`}>Category name</label>
+          <label htmlFor={`category-${category.id}-name-en`}>
+            Category name
+            <span className="admin-lang-badge">EN</span>
+          </label>
           <input id={`category-${category.id}-name-en`} value={name} onChange={(event) => setName(event.target.value)} disabled={isSaving} />
         </>
       )}
       {isHungarian && (
         <>
-          <label htmlFor={`category-${category.id}-name-hu`}>Category name</label>
+          <label htmlFor={`category-${category.id}-name-hu`}>
+            Category name
+            <span className="admin-lang-badge">HU</span>
+          </label>
           <input id={`category-${category.id}-name-hu`} value={name} onChange={(event) => setName(event.target.value)} disabled={isSaving} />
         </>
       )}
@@ -174,13 +180,19 @@ function PhotoEditor({ photo, index, total, editingLanguage, toast, onSave, onMo
         )}
         {isEnglish && (
           <p>
-            <label htmlFor={`photo-${photo.id}-alt`}>Alternative text</label>
+            <label htmlFor={`photo-${photo.id}-alt`}>
+              Alternative text
+              <span className="admin-lang-badge">EN</span>
+            </label>
             <input id={`photo-${photo.id}-alt`} value={altText} onChange={(event) => setAltText(event.target.value)} disabled={isSaving} />
           </p>
         )}
         {isHungarian && (
           <p>
-            <label htmlFor={`photo-${photo.id}-alt`}>Alternative text</label>
+            <label htmlFor={`photo-${photo.id}-alt`}>
+              Alternative text
+              <span className="admin-lang-badge">HU</span>
+            </label>
             <input id={`photo-${photo.id}-alt`} value={altText} onChange={(event) => setAltText(event.target.value)} disabled={isSaving} />
           </p>
         )}
@@ -368,13 +380,19 @@ export function GalleryManager({ editingLanguage = 'en' }) {
         <div className="admin-inline-form">
           {isEnglish && (
             <>
-               <label htmlFor="new-category-name-en">New category name</label>
+              <label htmlFor="new-category-name-en">
+                New category name
+                <span className="admin-lang-badge">EN</span>
+              </label>
               <input id="new-category-name-en" value={newCategoryNameEn} onChange={(event) => setNewCategoryNameEn(event.target.value)} />
             </>
           )}
           {isHungarian && (
             <>
-               <label htmlFor="new-category-name-hu">New category name</label>
+              <label htmlFor="new-category-name-hu">
+                New category name
+                <span className="admin-lang-badge">HU</span>
+              </label>
               <input id="new-category-name-hu" value={newCategoryNameHu} onChange={(event) => setNewCategoryNameHu(event.target.value)} />
             </>
           )}
@@ -416,13 +434,19 @@ export function GalleryManager({ editingLanguage = 'en' }) {
           <legend>Add a photo</legend>
           {isEnglish && (
             <p>
-               <label htmlFor="new-photo-alt-text-en">Alternative text</label>
+              <label htmlFor="new-photo-alt-text-en">
+                Alternative text
+                <span className="admin-lang-badge">EN</span>
+              </label>
               <input id="new-photo-alt-text-en" value={newPhotoAltTextEn} onChange={(event) => setNewPhotoAltTextEn(event.target.value)} />
             </p>
           )}
           {isHungarian && (
             <p>
-               <label htmlFor="new-photo-alt-text-hu">Alternative text</label>
+              <label htmlFor="new-photo-alt-text-hu">
+                Alternative text
+                <span className="admin-lang-badge">HU</span>
+              </label>
               <input id="new-photo-alt-text-hu" value={newPhotoAltTextHu} onChange={(event) => setNewPhotoAltTextHu(event.target.value)} />
             </p>
           )}

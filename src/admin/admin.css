@@ -1060,6 +1060,15 @@
   min-height: 5.5rem;
 }
 
+.admin-sign-in-form label:has(.admin-lang-badge),
+.admin-media-manager label:has(.admin-lang-badge),
+.admin-panel label:has(.admin-lang-badge) {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.admin-lang-badge,
 .admin-list-lang-badge {
   border: 1px solid var(--admin-border-strong);
   border-radius: var(--admin-radius-sm);
